@@ -1,7 +1,12 @@
-name: Website
+name: Website (redirects)
 
-# Builds website/ and deploys it to this repository's GitHub Pages (https://dev-hamxay.github.io/AyniteDM-releases/).
-# No secrets needed. Runs on every push to main, when the release pipeline requests it after publishing a version, or by hand.
+# The website moved to https://adm.aynitesoft.com/ (built and hosted on Vercel from the source repository).
+# This repository's GitHub Pages site (https://dev-hamxay.github.io/AyniteDM-releases/) now only:
+#   - sends every old page to the same page on adm.aynitesoft.com (.github/redirects/build.py), so old links work
+#     and search engines move the old copy's standing to the new site;
+#   - serves ads.json, the house-ad feed that ADM 1.7.0 to 1.8.0 read from here: keep it, edit it here;
+#   - serves downloads/ (update.json and the add-on packages of the latest release), for old links.
+# No secrets needed. Runs on every push to main, or by hand.
 
 on:
   push:
@@ -21,40 +26,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VITE_DOWNLOAD_BASE: https://github.com/${{ github.repository }}/releases/latest/download/
-      VITE_BASE_PATH: /${{ github.event.repository.name }}/
-      VITE_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-      VITE_SUPPORT_URL: ${{ vars.SUPPORT_URL || 'https://aynitesoft.com' }}
-      VITE_CHROME_STORE_URL: ${{ vars.CHROME_STORE_URL }}
-      VITE_FIREFOX_ADDON_URL: ${{ vars.FIREFOX_ADDON_URL }}
-      VITE_BUY_URL: ${{ vars.BUY_URL }}
-      VITE_FEEDBACK_URL: ${{ vars.FEEDBACK_URL }}
-      VITE_VIDEO_URL: ${{ vars.VIDEO_URL }}
-      VITE_ADSENSE_CLIENT: ${{ vars.VITE_ADSENSE_CLIENT }}   # set this repo variable to your ca-pub-... id to turn on AdSense
+      DOWNLOAD_BASE: https://github.com/${{ github.repository }}/releases/latest/download/
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # the build takes per-page dates from git history
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: website/package-lock.json
+      - name: Redirect pages, ads.json, robots.txt
+        run: python3 .github/redirects/build.py out
 
-      - name: Fetch the current add-on packages and update.json from the latest release
+      - name: Copies of the latest release's update.json and add-on packages
         shell: bash
         run: |
-          mkdir -p website/public/downloads
+          mkdir -p out/downloads
           for f in update.json adm-chrome-extension.zip adm-firefox.xpi; do
-            curl -fsSL "${VITE_DOWNLOAD_BASE}$f" -o "website/public/downloads/$f" || echo "no $f yet"
+            curl -fsSL "${DOWNLOAD_BASE}$f" -o "out/downloads/$f" || echo "no $f in the latest release"
           done
-
-      - name: Build
-        working-directory: website
-        run: |
-          npm ci
-          npm run build
 
       - uses: actions/configure-pages@v5
         with:
@@ -62,7 +47,7 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: website/dist
+          path: out
 
   deploy:
     needs: build
