@@ -4,7 +4,8 @@ name: Website (redirects)
 # This repository's GitHub Pages site (https://dev-hamxay.github.io/AyniteDM-releases/) now only:
 #   - sends every old page to the same page on adm.aynitesoft.com (.github/redirects/build.py), so old links work
 #     and search engines move the old copy's standing to the new site;
-#   - serves ads.json, the house-ad feed that ADM 1.7.0 to 1.8.0 read from here: keep it, edit it here;
+#   - serves ads.json, the house-ad feed that ADM 1.7.0 to 1.8.0 read from here: keep it, edit it in
+#     .github/redirects/static/;
 #   - serves downloads/ (update.json and the add-on packages of the latest release), for old links.
 # No secrets needed. Runs on every push to main, or by hand.
 

@@ -3,7 +3,7 @@
 Every page the old site had (and every page of the new site) becomes a small page that sends visitors and search
 engines to the same page on adm.aynitesoft.com: a canonical link, an immediate refresh and a script that keeps the
 query and the #anchor. Unknown addresses get a 404 page that does the same. The files installed copies of ADM still
-read from here are kept: ads.json (the house-ad feed of ADM 1.7.0 to 1.8.0) and downloads/ (fetched by the workflow).
+read from here are kept: static/ads.json (the house-ad feed of ADM 1.7.0 to 1.8.0) and downloads/ (fetched by the workflow).
 
     python3 .github/redirects/build.py out
 """
@@ -20,7 +20,7 @@ import urllib.request
 NEW = "https://adm.aynitesoft.com/"
 BASE = "/AyniteDM-releases/"            # where GitHub Pages serves this repository
 OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
-SKIP_DIRS = {"src", "scripts", "public", "node_modules", "dist", "entries"}
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def stub(target: str, root: bool = False) -> str:
@@ -63,14 +63,9 @@ location.replace({json.dumps(NEW)}+p+location.search+location.hash);</script>
 
 
 def old_pages() -> set[str]:
-    """Paths of the pages the old site had: every folder of website/ with an index.html."""
-    found = {""}
-    for root, dirs, files in os.walk("website"):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
-        if "index.html" in files:
-            rel = os.path.relpath(root, "website").replace("\\", "/")
-            found.add("" if rel == "." else rel + "/")
-    return found
+    """Paths of the pages the old site had, one per line in old-pages.txt, plus the home page."""
+    with open(os.path.join(HERE, "old-pages.txt"), encoding="utf-8") as f:
+        return {""} | {line.strip() for line in f if line.strip()}
 
 
 def new_pages() -> set[str]:
@@ -101,9 +96,8 @@ def main() -> int:
     with open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("User-agent: *\nAllow: /\n")
     for keep in ("ads.json", "b2588fdfd57248248b76154eb78098fc.txt", "logo.svg", "favicon-32.png"):
-        src = os.path.join("website", "public", keep)
-        if os.path.exists(src):
-            shutil.copy2(src, os.path.join(OUT, keep))
+        src = os.path.join(HERE, "static", keep)
+        shutil.copy2(src, os.path.join(OUT, keep))
     open(os.path.join(OUT, ".nojekyll"), "w").close()
     print(f"{len(pages) + 1} redirect pages, 404.html, robots.txt and ads.json written to {OUT}/")
     return 0
